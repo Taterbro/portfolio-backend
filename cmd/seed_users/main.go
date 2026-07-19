@@ -25,7 +25,7 @@ func main() {
 	}
 
 	q := models.New(db)
-	user, err := q.CreateUser(ctx, "veecipher@gmail.com")
+	user, err := q.CreateUser(ctx, os.Getenv("MY_EMAIL"))
 	if err != nil {
 		slog.Error("failed to seed database", "err", err)
 		os.Exit(1)

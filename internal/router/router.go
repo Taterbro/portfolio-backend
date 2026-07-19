@@ -6,6 +6,6 @@ import (
 
 func NewRouter() *gin.Engine {
 	r := gin.Default()
-	//api := r.Group("/api")
+	api := r.Group("/api")
 	return r
 }
