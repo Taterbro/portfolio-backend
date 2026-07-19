@@ -1,4 +1,4 @@
-MIGRATIONS := migrations
+MIGRATIONS := internal/db/migrations
 DB_URL     ?= $(DATABASE_URL)
 GOOSE := goose -dir $(MIGRATIONS) postgres "$(DB_URL)"
 

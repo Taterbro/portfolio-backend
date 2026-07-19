@@ -5,7 +5,7 @@ import (
 	"os"
 
 	"github.com/Taterbro/portfolio-backend/internal/config"
-	"github.com/Taterbro/portfolio-backend/internal/repository/db"
+	"github.com/Taterbro/portfolio-backend/internal/db"
 	"github.com/Taterbro/portfolio-backend/internal/router"
 )
 
