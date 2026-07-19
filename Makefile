@@ -4,6 +4,8 @@ GOOSE := goose -dir $(MIGRATIONS) postgres "$(DB_URL)"
 
 run:
 	go run cmd/server/main.go
+seed:
+	go run cmd/seed_users/main.go
 goose-up:
 	$(GOOSE) up
 goose-down:
