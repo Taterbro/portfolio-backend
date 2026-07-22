@@ -9,25 +9,40 @@ import (
 )
 
 type Config struct {
-	Env         string
-	DatabaseUrl string
+	Env           string
+	DatabaseUrl   string
+	GoogleKey     string
+	GoogleSecret  string
+	SessionSecret string
 }
 
 func Load() (*Config, error) {
 	err := godotenv.Load()
-	if err != nil{
+	if err != nil {
 		slog.Error("Failed to load .env", "error", err)
 		return nil, err
 	}
 	cfg := &Config{
-		Env:         os.Getenv("APP_ENV"),
-		DatabaseUrl: os.Getenv("DATABASE_URL"),
+		Env:           os.Getenv("APP_ENV"),
+		DatabaseUrl:   os.Getenv("DATABASE_URL"),
+		GoogleKey:     os.Getenv("GOOGLE_CLIENT_ID"),
+		GoogleSecret:  os.Getenv("GOOGLE_CLIENT_SECRET"),
+		SessionSecret: os.Getenv("SESSION_SECRET"),
 	}
 	if cfg.Env == "" {
 		return nil, errors.New("environment variable missing: APP_ENV")
 	}
 	if cfg.DatabaseUrl == "" {
 		return nil, errors.New("environment variable missing: DATABASE_URL")
+	}
+	if cfg.GoogleKey == "" {
+		return nil, errors.New("environment variable missing: GOOGLE_CLIENT_ID")
+	}
+	if cfg.GoogleSecret == "" {
+		return nil, errors.New("environment variable missing: GOOGLE_CLIENT_SECRET")
+	}
+	if cfg.SessionSecret == "" {
+		return nil, errors.New("environment variable missing: SESSION_SECRET")
 	}
 	slog.Info("all environment variables loaded successfully")
 	return cfg, nil

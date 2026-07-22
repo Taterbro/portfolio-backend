@@ -10,8 +10,6 @@ import (
 )
 
 func main() {
-	r := router.NewRouter()
-
 	cfg, err := config.Load()
 	if err != nil {
 		slog.Error("failed to load environment variables", "config_error", err)
@@ -24,6 +22,7 @@ func main() {
 		os.Exit(1)
 	}
 
+	r := router.NewRouter(cfg)
 	if err := r.Run(":8080"); err != nil {
 		slog.Error("server failed to start", "error", err)
 		os.Exit(1)
