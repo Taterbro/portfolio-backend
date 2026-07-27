@@ -24,3 +24,16 @@ func (q *Queries) CreateUser(ctx context.Context, email string) (Account, error)
 	err := row.Scan(&i.ID, &i.Email)
 	return i, err
 }
+
+const queryUser = `-- name: QueryUser :one
+SELECT id, email
+FROM accounts
+WHERE email = $1
+`
+
+func (q *Queries) QueryUser(ctx context.Context, email string) (Account, error) {
+	row := q.db.QueryRowContext(ctx, queryUser, email)
+	var i Account
+	err := row.Scan(&i.ID, &i.Email)
+	return i, err
+}

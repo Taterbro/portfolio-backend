@@ -1,16 +1,18 @@
 package router
 
 import (
+	"database/sql"
+
 	"github.com/Taterbro/portfolio-backend/internal/config"
 	"github.com/Taterbro/portfolio-backend/internal/router/auth"
 	"github.com/gin-gonic/gin"
 )
 
-func NewRouter(cfg *config.Config) *gin.Engine {
+func NewRouter(cfg *config.Config, db *sql.DB) *gin.Engine {
 	r := gin.Default()
 	api := r.Group("/api")
 
-	auth.RegisterRoutes(api.Group("/auth"), cfg)
+	auth.RegisterRoutes(api.Group("/auth"), cfg, db)
 
 	return r
 }

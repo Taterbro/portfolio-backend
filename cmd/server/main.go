@@ -5,7 +5,7 @@ import (
 	"os"
 
 	"github.com/Taterbro/portfolio-backend/internal/config"
-	"github.com/Taterbro/portfolio-backend/internal/db"
+	models "github.com/Taterbro/portfolio-backend/internal/db"
 	"github.com/Taterbro/portfolio-backend/internal/router"
 )
 
@@ -16,13 +16,13 @@ func main() {
 		os.Exit(1)
 	}
 
-	err = db.Connect(cfg.DatabaseUrl)
+	db, err := models.Connect(cfg.DatabaseUrl)
 	if err != nil {
 		slog.Error("failed to connect to database", "db_connect_error", err)
 		os.Exit(1)
 	}
-
-	r := router.NewRouter(cfg)
+	defer db.Close()
+	r := router.NewRouter(cfg, db)
 	if err := r.Run(":8080"); err != nil {
 		slog.Error("server failed to start", "error", err)
 		os.Exit(1)

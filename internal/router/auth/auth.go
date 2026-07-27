@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"database/sql"
 	"net/http"
 
 	"github.com/Taterbro/portfolio-backend/internal/config"
@@ -11,8 +12,8 @@ import (
 	"github.com/markbates/goth/providers/google"
 )
 
-func RegisterRoutes(r *gin.RouterGroup, cfg *config.Config) {
-	h := NewHandler(cfg)
+func RegisterRoutes(r *gin.RouterGroup, cfg *config.Config, db *sql.DB) {
+	h := NewHandler(cfg, db)
 
 	store := sessions.NewCookieStore([]byte(cfg.SessionSecret))
 	store.MaxAge(86400 * 3) //no idea what this number is btw
