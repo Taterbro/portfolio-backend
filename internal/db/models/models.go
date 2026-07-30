@@ -5,6 +5,7 @@
 package models
 
 import (
+	"database/sql"
 	"time"
 
 	"github.com/google/uuid"
@@ -24,4 +25,15 @@ type Experience struct {
 	Tags           []string
 	Description    string
 	CompanyWebsite string
+}
+
+type WorkExperience struct {
+	ID             string
+	Date           time.Time
+	Frontenddate   string
+	Companyname    string
+	Role           string
+	Tags           []string
+	Description    string
+	Companywebsite sql.NullString
 }
