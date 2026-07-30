@@ -7,9 +7,59 @@ package models
 
 import (
 	"context"
+	"database/sql"
+	"time"
 
 	"github.com/lib/pq"
 )
+
+const addWorkExperience = `-- name: AddWorkExperience :one
+INSERT INTO work_experience (
+    date,
+    frontendDate,
+    companyName,
+    role,
+    tags,
+    description,
+    companyWebsite
+) VALUES (
+    $1, $2, $3, $4, $5, $6, $7
+) RETURNING id, date, frontenddate, companyname, role, tags, description, companywebsite
+`
+
+type AddWorkExperienceParams struct {
+	Date           time.Time
+	Frontenddate   string
+	Companyname    string
+	Role           string
+	Tags           []string
+	Description    string
+	Companywebsite sql.NullString
+}
+
+func (q *Queries) AddWorkExperience(ctx context.Context, arg AddWorkExperienceParams) (WorkExperience, error) {
+	row := q.db.QueryRowContext(ctx, addWorkExperience,
+		arg.Date,
+		arg.Frontenddate,
+		arg.Companyname,
+		arg.Role,
+		pq.Array(arg.Tags),
+		arg.Description,
+		arg.Companywebsite,
+	)
+	var i WorkExperience
+	err := row.Scan(
+		&i.ID,
+		&i.Date,
+		&i.Frontenddate,
+		&i.Companyname,
+		&i.Role,
+		pq.Array(&i.Tags),
+		&i.Description,
+		&i.Companywebsite,
+	)
+	return i, err
+}
 
 const queryExperience = `-- name: QueryExperience :one
 SELECT id, date, frontenddate, companyname, role, tags, description, companywebsite

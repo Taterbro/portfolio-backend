@@ -24,9 +24,10 @@ func SuccessMessage(c *gin.Context, status int, message string, data interface{}
 	})
 }
 
-func Error(c *gin.Context, status int, message string) {
+func Error(c *gin.Context, status int, message string, err map[string]string) {
 	c.JSON(status, Response{
 		Success: false,
 		Message: message,
+		Error:   err,
 	})
 }

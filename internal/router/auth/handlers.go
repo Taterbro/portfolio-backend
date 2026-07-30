@@ -36,7 +36,7 @@ func (h Handler) GoogleCallback(c *gin.Context) {
 	user, err := gothic.CompleteUserAuth(c.Writer, c.Request)
 	if err != nil {
 		slog.Error("error handling callback", "error", err)
-		api.Error(c, http.StatusInternalServerError, "Error while handling callback")
+		api.Error(c, http.StatusInternalServerError, "Error while handling callback", nil)
 		return
 	}
 	q := models.New(h.db)
@@ -44,11 +44,11 @@ func (h Handler) GoogleCallback(c *gin.Context) {
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			slog.Info("error trying to find user", "user", user.Email)
-			api.Error(c, http.StatusNotFound, "unauthorized")
+			api.Error(c, http.StatusNotFound, "unauthorized", nil)
 			return
 		} else {
 			slog.Info("db query error", "err", err)
-			api.Error(c, http.StatusInternalServerError, "something went wrong")
+			api.Error(c, http.StatusInternalServerError, "something went wrong", nil)
 			return
 		}
 
@@ -56,7 +56,7 @@ func (h Handler) GoogleCallback(c *gin.Context) {
 	accessToken, err := GenerateJWTToken()
 	if err != nil {
 		slog.Error("error generating token", "error", err)
-		api.Error(c, http.StatusInternalServerError, "Error while generating token")
+		api.Error(c, http.StatusInternalServerError, "Error while generating token", nil)
 		return
 	}
 	api.Success(c, http.StatusOK, map[string]string{"token": accessToken})
