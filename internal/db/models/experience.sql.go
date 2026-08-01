@@ -119,3 +119,68 @@ func (q *Queries) QueryExperiences(ctx context.Context) ([]WorkExperience, error
 	}
 	return items, nil
 }
+
+const resetExperienceTags = `-- name: ResetExperienceTags :exec
+UPDATE work_experience
+SET tags = $1
+WHERE id = $2
+`
+
+type ResetExperienceTagsParams struct {
+	Tags []string
+	ID   string
+}
+
+func (q *Queries) ResetExperienceTags(ctx context.Context, arg ResetExperienceTagsParams) error {
+	_, err := q.db.ExecContext(ctx, resetExperienceTags, pq.Array(arg.Tags), arg.ID)
+	return err
+}
+
+const updateExperience = `-- name: UpdateExperience :one
+UPDATE work_experience
+SET date = $1,
+    frontendDate = $2,
+    companyName = $3,
+    role = $4,
+    tags = $5,
+    description = $6,
+    companyWebsite = $7
+WHERE id = $8
+RETURNING id, date, frontenddate, companyname, role, tags, description, companywebsite
+`
+
+type UpdateExperienceParams struct {
+	Date           time.Time
+	Frontenddate   string
+	Companyname    string
+	Role           string
+	Tags           []string
+	Description    string
+	Companywebsite sql.NullString
+	ID             string
+}
+
+func (q *Queries) UpdateExperience(ctx context.Context, arg UpdateExperienceParams) (WorkExperience, error) {
+	row := q.db.QueryRowContext(ctx, updateExperience,
+		arg.Date,
+		arg.Frontenddate,
+		arg.Companyname,
+		arg.Role,
+		pq.Array(arg.Tags),
+		arg.Description,
+		arg.Companywebsite,
+		arg.ID,
+	)
+	var i WorkExperience
+	err := row.Scan(
+		&i.ID,
+		&i.Date,
+		&i.Frontenddate,
+		&i.Companyname,
+		&i.Role,
+		pq.Array(&i.Tags),
+		&i.Description,
+		&i.Companywebsite,
+	)
+	return i, err
+}

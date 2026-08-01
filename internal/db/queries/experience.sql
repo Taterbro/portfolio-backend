@@ -19,3 +19,20 @@ INSERT INTO work_experience (
 ) VALUES (
     $1, $2, $3, $4, $5, $6, $7
 ) RETURNING *;
+
+-- name: ResetExperienceTags :exec
+UPDATE work_experience
+SET tags = $1
+WHERE id = $2;
+
+-- name: UpdateExperience :one
+UPDATE work_experience
+SET date = $1,
+    frontendDate = $2,
+    companyName = $3,
+    role = $4,
+    tags = $5,
+    description = $6,
+    companyWebsite = $7
+WHERE id = $8
+RETURNING *;
