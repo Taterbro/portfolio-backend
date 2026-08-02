@@ -5,6 +5,9 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
 
 	"github.com/Taterbro/portfolio-backend/internal/api"
 	"github.com/Taterbro/portfolio-backend/internal/config"
@@ -12,6 +15,7 @@ import (
 	"github.com/Taterbro/portfolio-backend/internal/utils"
 	"github.com/gin-gonic/gin"
 	"github.com/go-playground/validator/v10"
+	"github.com/google/uuid"
 )
 
 type Handler struct {
@@ -33,29 +37,71 @@ type AddProjectRequest struct {
 }
 
 func (h Handler) AddProject(c *gin.Context) {
-	var req AddProjectRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		errs := utils.FormatValidationErrors(err)
-		api.Error(c, http.StatusBadRequest, "invalid body", errs)
+	file, err := c.FormFile("thumbnail")
+	if err != nil {
+		api.Error(c, http.StatusBadRequest, "thumbnail is required", nil)
 		return
 	}
+
+	name := strings.TrimSpace(c.PostForm("name"))
+	description := strings.TrimSpace(c.PostForm("description"))
+	liveUrl := c.PostForm("liveUrl")
+	githubUrl := c.PostForm("githubUrl")
+	tags := c.PostFormArray("tags")
+
+	validate := validator.New()
+	if err := validate.Var(name, "required,min=2,max=100"); err != nil {
+		api.Error(c, http.StatusBadRequest, "name must be between 2 and 100 characters", nil)
+		return
+	}
+	if err := validate.Var(description, "required,min=10"); err != nil {
+		api.Error(c, http.StatusBadRequest, "description must be at least 10 characters", nil)
+		return
+	}
+	if liveUrl != "" {
+		if err := validate.Var(liveUrl, "url"); err != nil {
+			api.Error(c, http.StatusBadRequest, "liveUrl must be a valid URL", nil)
+			return
+		}
+	}
+	if githubUrl != "" {
+		if err := validate.Var(githubUrl, "url"); err != nil {
+			api.Error(c, http.StatusBadRequest, "githubUrl must be a valid URL", nil)
+			return
+		}
+	}
+
+	if err := os.MkdirAll("uploads", 0o755); err != nil {
+		slog.Error("error creating uploads directory", "error", err)
+		api.Error(c, http.StatusInternalServerError, "something went wrong on our end", nil)
+		return
+	}
+	filename := uuid.NewString() + filepath.Ext(file.Filename)
+	path := filepath.Join("uploads", filename)
+	if err := c.SaveUploadedFile(file, path); err != nil {
+		slog.Error("error saving thumbnail", "error", err)
+		api.Error(c, http.StatusInternalServerError, "error while uploading thumbnail", nil)
+		return
+	}
+
 	q := models.New(h.db)
 	params := models.AddFeaturedProjectParams{
 		Liveurl: sql.NullString{
-			String: req.LiveURL,
-			Valid:  req.LiveURL != "",
+			String: liveUrl,
+			Valid:  liveUrl != "",
 		},
 		Githuburl: sql.NullString{
-			String: req.GithubURL,
-			Valid:  req.GithubURL != "",
+			String: githubUrl,
+			Valid:  githubUrl != "",
 		},
-		Thumbnail:   req.Thumbnail,
-		Name:        req.Name,
-		Description: req.Description,
-		Tags:        req.Tags,
+		Thumbnail:   "/uploads/" + filename,
+		Name:        name,
+		Description: description,
+		Tags:        tags,
 	}
 	added, err := q.AddFeaturedProject(c, params)
 	if err != nil {
+		os.Remove(path)
 		slog.Error("error adding featured project", "error", err)
 		api.Error(c, http.StatusInternalServerError, "error while adding featured project", nil)
 		return

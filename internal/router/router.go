@@ -12,8 +12,10 @@ import (
 
 func NewRouter(cfg *config.Config, db *sql.DB) *gin.Engine {
 	r := gin.Default()
+	r.Static("/uploads", "uploads")
 	api := r.Group("/api")
 
+	api.Static("/uploads", "./uploads")
 	auth.RegisterRoutes(api.Group("/auth"), cfg, db)
 	experience.RegisterRoutes(api.Group("/experience"), cfg, db)
 	// the "/projects" route will go here. On this line.
