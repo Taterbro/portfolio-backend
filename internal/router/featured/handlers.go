@@ -1,0 +1,66 @@
+package featured
+
+import (
+	"database/sql"
+	"log/slog"
+	"net/http"
+
+	"github.com/Taterbro/portfolio-backend/internal/api"
+	"github.com/Taterbro/portfolio-backend/internal/config"
+	"github.com/Taterbro/portfolio-backend/internal/db/models"
+	"github.com/Taterbro/portfolio-backend/internal/utils"
+	"github.com/gin-gonic/gin"
+)
+
+type Handler struct {
+	cfg *config.Config
+	db  *sql.DB
+}
+
+func NewHandler(cfg *config.Config, db *sql.DB) *Handler {
+	return &Handler{cfg: cfg, db: db}
+}
+
+type AddProjectRequest struct {
+	LiveURL     string   `json:"liveUrl" binding:"omitempty,url"`
+	GithubURL   string   `json:"githubUrl" binding:"omitempty,url"`
+	Thumbnail   string   `json:"thumbnail" binding:"required,url"`
+	Name        string   `json:"name" binding:"required,min=2,max=100"`
+	Description string   `json:"description" binding:"required,min=10"`
+	Tags        []string `json:"tags"`
+}
+
+func (h Handler) AddProject(c *gin.Context) {
+	var req AddProjectRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		errs := utils.FormatValidationErrors(err)
+		api.Error(c, http.StatusBadRequest, "invalid body", errs)
+		return
+	}
+	q := models.New(h.db)
+	params := models.AddFeaturedProjectParams{
+		Liveurl: sql.NullString{
+			String: req.LiveURL,
+			Valid:  req.LiveURL != "",
+		},
+		Githuburl: sql.NullString{
+			String: req.GithubURL,
+			Valid:  req.GithubURL != "",
+		},
+		Thumbnail:   req.Thumbnail,
+		Name:        req.Name,
+		Description: req.Description,
+		Tags:        req.Tags,
+	}
+	added, err := q.AddFeaturedProject(c, params)
+	if err != nil {
+		slog.Error("error adding featured project", "error", err)
+		api.Error(c, http.StatusInternalServerError, "error while adding featured project", nil)
+		return
+	}
+	api.Success(c, http.StatusCreated, added)
+}
+
+func (Handler) GetProjects(c *gin.Context) {
+
+}

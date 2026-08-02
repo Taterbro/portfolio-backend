@@ -27,6 +27,16 @@ type Experience struct {
 	CompanyWebsite string
 }
 
+type FeaturedProject struct {
+	ID          string
+	Liveurl     sql.NullString
+	Githuburl   sql.NullString
+	Thumbnail   string
+	Name        string
+	Description string
+	Tags        []string
+}
+
 type WorkExperience struct {
 	ID             string
 	Date           time.Time
