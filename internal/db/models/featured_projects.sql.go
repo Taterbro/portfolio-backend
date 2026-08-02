@@ -55,3 +55,39 @@ func (q *Queries) AddFeaturedProject(ctx context.Context, arg AddFeaturedProject
 	)
 	return i, err
 }
+
+const queryFeaturedProjects = `-- name: QueryFeaturedProjects :many
+SELECT id, liveurl, githuburl, thumbnail, name, description, tags
+FROM featured_projects
+`
+
+func (q *Queries) QueryFeaturedProjects(ctx context.Context) ([]FeaturedProject, error) {
+	rows, err := q.db.QueryContext(ctx, queryFeaturedProjects)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []FeaturedProject
+	for rows.Next() {
+		var i FeaturedProject
+		if err := rows.Scan(
+			&i.ID,
+			&i.Liveurl,
+			&i.Githuburl,
+			&i.Thumbnail,
+			&i.Name,
+			&i.Description,
+			pq.Array(&i.Tags),
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

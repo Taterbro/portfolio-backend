@@ -61,6 +61,21 @@ func (h Handler) AddProject(c *gin.Context) {
 	api.Success(c, http.StatusCreated, added)
 }
 
-func (Handler) GetProjects(c *gin.Context) {
+func (h Handler) GetProjects(c *gin.Context) {
+	q := models.New(h.db)
+	all, err := q.QueryFeaturedProjects(c)
+	if err != nil {
+		slog.Error("error querying featured projects", "error", err)
+		api.Error(c, http.StatusInternalServerError, "something went wrong on our end", nil)
+		return
+	}
+	api.Success(c, http.StatusOK, all)
+}
+
+func (Handler) DeleteProject(c *gin.Context) {
+
+}
+
+func (Handler) EditProject(c *gin.Context) {
 
 }
