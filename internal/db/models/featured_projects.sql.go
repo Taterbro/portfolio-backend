@@ -126,6 +126,22 @@ func (q *Queries) QueryFeaturedProjects(ctx context.Context) ([]FeaturedProject,
 	return items, nil
 }
 
+const resetFeaturedProjectTags = `-- name: ResetFeaturedProjectTags :exec
+UPDATE featured_projects
+SET tags = $1
+WHERE id = $2
+`
+
+type ResetFeaturedProjectTagsParams struct {
+	Tags []string
+	ID   string
+}
+
+func (q *Queries) ResetFeaturedProjectTags(ctx context.Context, arg ResetFeaturedProjectTagsParams) error {
+	_, err := q.db.ExecContext(ctx, resetFeaturedProjectTags, pq.Array(arg.Tags), arg.ID)
+	return err
+}
+
 const updateFeaturedProject = `-- name: UpdateFeaturedProject :one
 UPDATE featured_projects
 SET liveUrl = $1,

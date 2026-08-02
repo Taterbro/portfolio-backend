@@ -33,3 +33,8 @@ SET liveUrl = $1,
     tags = $6
 WHERE id = $7
 RETURNING *;
+
+-- name: ResetFeaturedProjectTags :exec
+UPDATE featured_projects
+SET tags = $1
+WHERE id = $2;

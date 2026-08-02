@@ -14,7 +14,9 @@ func RegisterRoutes(r *gin.RouterGroup, cfg *config.Config, db *sql.DB) {
 	protected.Use(middleware.AuthMiddleware)
 	protected.POST("/", h.AddProject)
 	protected.PUT("/:id", h.EditProject)
+	protected.PUT("/:id/tags", h.ResetTags)
 	protected.DELETE("/:id", h.DeleteProject)
+	protected.PUT("/:id/tags", h.ResetTags)
 	r.GET("/", h.GetProjects)
 
 }

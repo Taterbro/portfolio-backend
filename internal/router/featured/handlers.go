@@ -200,3 +200,41 @@ func (h Handler) EditProject(c *gin.Context) {
 	}
 	api.Success(c, http.StatusOK, updated)
 }
+
+type resetTagsRequest struct {
+	Tags []string `json:"tags"`
+}
+
+func (h Handler) ResetTags(c *gin.Context) {
+	var req resetTagsRequest
+	q := models.New(h.db)
+	id, ok := c.Params.Get("id")
+	if !ok {
+		api.Error(c, http.StatusBadRequest, "please enter a project id", nil)
+		return
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		errs := utils.FormatValidationErrors(err)
+		api.Error(c, http.StatusBadRequest, "invalid request body", errs)
+		return
+	}
+	if _, err := q.QueryFeaturedProject(c, id); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			api.Error(c, http.StatusNotFound, "couldn't find that project", nil)
+			return
+		}
+		slog.Error("error querying featured project", "error", err)
+		api.Error(c, http.StatusInternalServerError, "something went wrong on our end", nil)
+		return
+	}
+	params := models.ResetFeaturedProjectTagsParams{
+		Tags: req.Tags,
+		ID:   id,
+	}
+	if err := q.ResetFeaturedProjectTags(c, params); err != nil {
+		slog.Error("error resetting tags", "error", err)
+		api.Error(c, http.StatusInternalServerError, "error while editing featured project", nil)
+		return
+	}
+	api.Success(c, http.StatusOK, nil)
+}
