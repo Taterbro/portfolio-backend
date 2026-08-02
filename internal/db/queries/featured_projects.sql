@@ -13,3 +13,23 @@ INSERT INTO featured_projects (
 -- name: QueryFeaturedProjects :many
 SELECT *
 FROM featured_projects;
+
+-- name: QueryFeaturedProject :one
+SELECT *
+FROM featured_projects
+WHERE id = $1;
+
+-- name: DeleteFeaturedProject :execrows
+DELETE FROM featured_projects
+WHERE id = $1;
+
+-- name: UpdateFeaturedProject :one
+UPDATE featured_projects
+SET liveUrl = $1,
+    githubUrl = $2,
+    thumbnail = $3,
+    name = $4,
+    description = $5,
+    tags = $6
+WHERE id = $7
+RETURNING *;

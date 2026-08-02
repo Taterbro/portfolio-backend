@@ -56,6 +56,40 @@ func (q *Queries) AddFeaturedProject(ctx context.Context, arg AddFeaturedProject
 	return i, err
 }
 
+const deleteFeaturedProject = `-- name: DeleteFeaturedProject :execrows
+DELETE FROM featured_projects
+WHERE id = $1
+`
+
+func (q *Queries) DeleteFeaturedProject(ctx context.Context, id string) (int64, error) {
+	result, err := q.db.ExecContext(ctx, deleteFeaturedProject, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const queryFeaturedProject = `-- name: QueryFeaturedProject :one
+SELECT id, liveurl, githuburl, thumbnail, name, description, tags
+FROM featured_projects
+WHERE id = $1
+`
+
+func (q *Queries) QueryFeaturedProject(ctx context.Context, id string) (FeaturedProject, error) {
+	row := q.db.QueryRowContext(ctx, queryFeaturedProject, id)
+	var i FeaturedProject
+	err := row.Scan(
+		&i.ID,
+		&i.Liveurl,
+		&i.Githuburl,
+		&i.Thumbnail,
+		&i.Name,
+		&i.Description,
+		pq.Array(&i.Tags),
+	)
+	return i, err
+}
+
 const queryFeaturedProjects = `-- name: QueryFeaturedProjects :many
 SELECT id, liveurl, githuburl, thumbnail, name, description, tags
 FROM featured_projects
@@ -90,4 +124,49 @@ func (q *Queries) QueryFeaturedProjects(ctx context.Context) ([]FeaturedProject,
 		return nil, err
 	}
 	return items, nil
+}
+
+const updateFeaturedProject = `-- name: UpdateFeaturedProject :one
+UPDATE featured_projects
+SET liveUrl = $1,
+    githubUrl = $2,
+    thumbnail = $3,
+    name = $4,
+    description = $5,
+    tags = $6
+WHERE id = $7
+RETURNING id, liveurl, githuburl, thumbnail, name, description, tags
+`
+
+type UpdateFeaturedProjectParams struct {
+	Liveurl     sql.NullString
+	Githuburl   sql.NullString
+	Thumbnail   string
+	Name        string
+	Description string
+	Tags        []string
+	ID          string
+}
+
+func (q *Queries) UpdateFeaturedProject(ctx context.Context, arg UpdateFeaturedProjectParams) (FeaturedProject, error) {
+	row := q.db.QueryRowContext(ctx, updateFeaturedProject,
+		arg.Liveurl,
+		arg.Githuburl,
+		arg.Thumbnail,
+		arg.Name,
+		arg.Description,
+		pq.Array(arg.Tags),
+		arg.ID,
+	)
+	var i FeaturedProject
+	err := row.Scan(
+		&i.ID,
+		&i.Liveurl,
+		&i.Githuburl,
+		&i.Thumbnail,
+		&i.Name,
+		&i.Description,
+		pq.Array(&i.Tags),
+	)
+	return i, err
 }
