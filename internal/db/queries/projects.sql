@@ -13,3 +13,7 @@ INSERT INTO projects (
 SELECT *
 FROM projects
 ORDER BY project_date DESC;
+
+-- name: DeleteProject :execrows
+DELETE FROM projects
+WHERE id = $1;

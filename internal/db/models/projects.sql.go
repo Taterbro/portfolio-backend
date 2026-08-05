@@ -9,6 +9,8 @@ import (
 	"context"
 	"database/sql"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 const addProject = `-- name: AddProject :one
@@ -49,6 +51,19 @@ func (q *Queries) AddProject(ctx context.Context, arg AddProjectParams) (Project
 		&i.ProjectLinkText,
 	)
 	return i, err
+}
+
+const deleteProject = `-- name: DeleteProject :execrows
+DELETE FROM projects
+WHERE id = $1
+`
+
+func (q *Queries) DeleteProject(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.ExecContext(ctx, deleteProject, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const queryProjects = `-- name: QueryProjects :many

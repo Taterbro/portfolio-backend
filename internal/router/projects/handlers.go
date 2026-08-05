@@ -11,6 +11,7 @@ import (
 	"github.com/Taterbro/portfolio-backend/internal/db/models"
 	"github.com/Taterbro/portfolio-backend/internal/utils"
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 )
 
 type Handler struct {
@@ -80,5 +81,26 @@ func (h Handler) EditProject(c *gin.Context) {
 }
 
 func (h Handler) DeleteProject(c *gin.Context) {
-	api.Error(c, http.StatusNotImplemented, "not implemented yet", nil)
+	q := models.New(h.db)
+	id, ok := c.Params.Get("id")
+	if !ok {
+		api.Error(c, http.StatusBadRequest, "please enter a project id", nil)
+		return
+	}
+	parsedID, err := uuid.Parse(id)
+	if err != nil {
+		api.Error(c, http.StatusBadRequest, "invalid project id", nil)
+		return
+	}
+	rowsAffected, err := q.DeleteProject(c, parsedID)
+	if err != nil {
+		slog.Error("error deleting project", "error", err)
+		api.Error(c, http.StatusInternalServerError, "something went wrong on our end", nil)
+		return
+	}
+	if rowsAffected == 0 {
+		api.Error(c, http.StatusNotFound, "couldn't find that project", nil)
+		return
+	}
+	api.Success(c, http.StatusOK, nil)
 }
