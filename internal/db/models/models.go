@@ -37,6 +37,16 @@ type FeaturedProject struct {
 	Tags        []string
 }
 
+type Journal struct {
+	ID        uuid.UUID
+	Title     string
+	Media     []string
+	Body      string
+	Tags      []string
+	Mood      string
+	Createdat time.Time
+}
+
 type Project struct {
 	ID              uuid.UUID
 	ProjectName     string
