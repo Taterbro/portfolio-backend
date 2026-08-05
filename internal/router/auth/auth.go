@@ -2,27 +2,27 @@ package auth
 
 import (
 	"database/sql"
-	"net/http"
 
 	"github.com/Taterbro/portfolio-backend/internal/config"
 	"github.com/gin-gonic/gin"
-	"github.com/gorilla/sessions"
-	"github.com/markbates/goth"
-	"github.com/markbates/goth/gothic"
-	"github.com/markbates/goth/providers/google"
+	"golang.org/x/oauth2"
+	"golang.org/x/oauth2/google"
 )
+
+var conf *oauth2.Config
 
 func RegisterRoutes(r *gin.RouterGroup, cfg *config.Config, db *sql.DB) {
 	h := NewHandler(cfg, db)
-
-	store := sessions.NewCookieStore([]byte(cfg.SessionSecret))
-	store.MaxAge(86400 * 3) //no idea what this number is btw
-	store.Options.Path = "/"
-	store.Options.HttpOnly = true
-	store.Options.Secure = false
-	store.Options.SameSite = http.SameSiteLaxMode
-	gothic.Store = store
-	goth.UseProviders(google.New(h.cfg.GoogleKey, h.cfg.GoogleSecret, "http://localhost:8080/api/auth/google/callback"))
+	conf = &oauth2.Config{
+		ClientID:     h.cfg.GoogleKey,
+		ClientSecret: h.cfg.GoogleSecret,
+		RedirectURL:  "http://localhost:8080/api/auth/google/callback", // must match what you registered in Google Cloud Console
+		Scopes: []string{
+			"https://www.googleapis.com/auth/userinfo.email",
+			"https://www.googleapis.com/auth/userinfo.profile",
+		},
+		Endpoint: google.Endpoint,
+	}
 
 	r.GET("/login", h.Login)
 	r.GET("/google/callback", h.GoogleCallback)
