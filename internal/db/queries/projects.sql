@@ -8,3 +8,8 @@ INSERT INTO projects (
 ) VALUES (
     $1, $2, $3, $4, $5
 ) RETURNING *;
+
+-- name: QueryProjects :many
+SELECT *
+FROM projects
+ORDER BY project_date DESC;

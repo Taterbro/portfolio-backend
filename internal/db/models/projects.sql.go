@@ -50,3 +50,39 @@ func (q *Queries) AddProject(ctx context.Context, arg AddProjectParams) (Project
 	)
 	return i, err
 }
+
+const queryProjects = `-- name: QueryProjects :many
+SELECT id, project_name, project_year, project_date, project_link, project_link_text
+FROM projects
+ORDER BY project_date DESC
+`
+
+func (q *Queries) QueryProjects(ctx context.Context) ([]Project, error) {
+	rows, err := q.db.QueryContext(ctx, queryProjects)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Project
+	for rows.Next() {
+		var i Project
+		if err := rows.Scan(
+			&i.ID,
+			&i.ProjectName,
+			&i.ProjectYear,
+			&i.ProjectDate,
+			&i.ProjectLink,
+			&i.ProjectLinkText,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

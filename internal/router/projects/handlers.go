@@ -65,7 +65,14 @@ func (h Handler) AddProject(c *gin.Context) {
 }
 
 func (h Handler) GetProjects(c *gin.Context) {
-	api.Error(c, http.StatusNotImplemented, "not implemented yet", nil)
+	q := models.New(h.db)
+	all, err := q.QueryProjects(c)
+	if err != nil {
+		slog.Error("error querying projects", "error", err)
+		api.Error(c, http.StatusInternalServerError, "something went wrong on our end", nil)
+		return
+	}
+	api.Success(c, http.StatusOK, all)
 }
 
 func (h Handler) EditProject(c *gin.Context) {
