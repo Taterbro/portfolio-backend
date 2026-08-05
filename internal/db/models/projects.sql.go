@@ -66,6 +66,26 @@ func (q *Queries) DeleteProject(ctx context.Context, id uuid.UUID) (int64, error
 	return result.RowsAffected()
 }
 
+const queryProject = `-- name: QueryProject :one
+SELECT id, project_name, project_year, project_date, project_link, project_link_text
+FROM projects
+WHERE id = $1
+`
+
+func (q *Queries) QueryProject(ctx context.Context, id uuid.UUID) (Project, error) {
+	row := q.db.QueryRowContext(ctx, queryProject, id)
+	var i Project
+	err := row.Scan(
+		&i.ID,
+		&i.ProjectName,
+		&i.ProjectYear,
+		&i.ProjectDate,
+		&i.ProjectLink,
+		&i.ProjectLinkText,
+	)
+	return i, err
+}
+
 const queryProjects = `-- name: QueryProjects :many
 SELECT id, project_name, project_year, project_date, project_link, project_link_text
 FROM projects
@@ -100,4 +120,45 @@ func (q *Queries) QueryProjects(ctx context.Context) ([]Project, error) {
 		return nil, err
 	}
 	return items, nil
+}
+
+const updateProject = `-- name: UpdateProject :one
+UPDATE projects
+SET project_name = $1,
+    project_year = $2,
+    project_date = $3,
+    project_link = $4,
+    project_link_text = $5
+WHERE id = $6
+RETURNING id, project_name, project_year, project_date, project_link, project_link_text
+`
+
+type UpdateProjectParams struct {
+	ProjectName     string
+	ProjectYear     int32
+	ProjectDate     time.Time
+	ProjectLink     string
+	ProjectLinkText sql.NullString
+	ID              uuid.UUID
+}
+
+func (q *Queries) UpdateProject(ctx context.Context, arg UpdateProjectParams) (Project, error) {
+	row := q.db.QueryRowContext(ctx, updateProject,
+		arg.ProjectName,
+		arg.ProjectYear,
+		arg.ProjectDate,
+		arg.ProjectLink,
+		arg.ProjectLinkText,
+		arg.ID,
+	)
+	var i Project
+	err := row.Scan(
+		&i.ID,
+		&i.ProjectName,
+		&i.ProjectYear,
+		&i.ProjectDate,
+		&i.ProjectLink,
+		&i.ProjectLinkText,
+	)
+	return i, err
 }

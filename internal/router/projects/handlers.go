@@ -2,6 +2,7 @@ package projects
 
 import (
 	"database/sql"
+	"errors"
 	"log/slog"
 	"net/http"
 	"time"
@@ -11,6 +12,7 @@ import (
 	"github.com/Taterbro/portfolio-backend/internal/db/models"
 	"github.com/Taterbro/portfolio-backend/internal/utils"
 	"github.com/gin-gonic/gin"
+	"github.com/go-playground/validator/v10"
 	"github.com/google/uuid"
 )
 
@@ -76,8 +78,109 @@ func (h Handler) GetProjects(c *gin.Context) {
 	api.Success(c, http.StatusOK, all)
 }
 
+type UpdateProjectRequest struct {
+	ProjectName     *string `json:"projectName"`
+	ProjectYear     *int    `json:"projectYear"`
+	ProjectDate     *string `json:"projectDate"`
+	ProjectLink     *string `json:"projectLink"`
+	ProjectLinkText *string `json:"projectLinkText"`
+}
+
 func (h Handler) EditProject(c *gin.Context) {
-	api.Error(c, http.StatusNotImplemented, "not implemented yet", nil)
+	var req UpdateProjectRequest
+	q := models.New(h.db)
+	id, ok := c.Params.Get("id")
+	if !ok {
+		api.Error(c, http.StatusBadRequest, "please enter a project id", nil)
+		return
+	}
+	parsedID, err := uuid.Parse(id)
+	if err != nil {
+		api.Error(c, http.StatusBadRequest, "invalid project id", nil)
+		return
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		errs := utils.FormatValidationErrors(err)
+		api.Error(c, http.StatusBadRequest, "invalid request body", errs)
+		return
+	}
+	proj, err := q.QueryProject(c, parsedID)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			api.Error(c, http.StatusNotFound, "couldn't find that project", nil)
+			return
+		}
+		slog.Error("error querying project", "error", err)
+		api.Error(c, http.StatusInternalServerError, "something went wrong on our end", nil)
+		return
+	}
+
+	projectName := req.ProjectName
+	if projectName == nil {
+		projectName = &proj.ProjectName
+	}
+	projectYear := req.ProjectYear
+	if projectYear == nil {
+		y := int(proj.ProjectYear)
+		projectYear = &y
+	}
+	projectDate := req.ProjectDate
+	if projectDate == nil {
+		d := proj.ProjectDate.Format(time.RFC3339)
+		projectDate = &d
+	}
+	projectLink := req.ProjectLink
+	if projectLink == nil {
+		projectLink = &proj.ProjectLink
+	}
+	projectLinkText := req.ProjectLinkText
+	if projectLinkText == nil {
+		if proj.ProjectLinkText.Valid {
+			projectLinkText = &proj.ProjectLinkText.String
+		} else {
+			s := ""
+			projectLinkText = &s
+		}
+	}
+
+	full := AddProjectRequest{
+		ProjectName:     *projectName,
+		ProjectYear:     *projectYear,
+		ProjectDate:     *projectDate,
+		ProjectLink:     *projectLink,
+		ProjectLinkText: *projectLinkText,
+	}
+	validate := validator.New()
+	if err := validate.Struct(full); err != nil {
+		errs := utils.FormatValidationErrors(err)
+		api.Error(c, http.StatusBadRequest, "invalid fields", errs)
+		return
+	}
+
+	parsedDate, err := time.Parse(time.RFC3339, full.ProjectDate)
+	if err != nil {
+		api.Error(c, http.StatusBadRequest, "projectDate must be a valid UTC date string", nil)
+		return
+	}
+
+	params := models.UpdateProjectParams{
+		ProjectName: full.ProjectName,
+		ProjectYear: int32(full.ProjectYear),
+		ProjectDate: parsedDate,
+		ProjectLink: full.ProjectLink,
+		ProjectLinkText: sql.NullString{
+			String: full.ProjectLinkText,
+			Valid:  full.ProjectLinkText != "",
+		},
+		ID: parsedID,
+	}
+	updated, err := q.UpdateProject(c, params)
+	if err != nil {
+		slog.Error("error editing project", "error", err)
+		api.Error(c, http.StatusInternalServerError, "error while editing project", nil)
+		return
+	}
+	api.Success(c, http.StatusOK, updated)
 }
 
 func (h Handler) DeleteProject(c *gin.Context) {

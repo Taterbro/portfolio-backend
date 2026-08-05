@@ -17,3 +17,18 @@ ORDER BY project_date DESC;
 -- name: DeleteProject :execrows
 DELETE FROM projects
 WHERE id = $1;
+
+-- name: QueryProject :one
+SELECT *
+FROM projects
+WHERE id = $1;
+
+-- name: UpdateProject :one
+UPDATE projects
+SET project_name = $1,
+    project_year = $2,
+    project_date = $3,
+    project_link = $4,
+    project_link_text = $5
+WHERE id = $6
+RETURNING *;
