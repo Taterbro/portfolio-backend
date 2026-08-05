@@ -140,26 +140,11 @@ func (h Handler) DeleteProject(c *gin.Context) {
 	api.Success(c, http.StatusOK, nil)
 }
 
-type UpdateProjectRequest struct {
-	LiveURL     *string   `json:"liveUrl"`
-	GithubURL   *string   `json:"githubUrl"`
-	Thumbnail   *string   `json:"thumbnail"`
-	Name        *string   `json:"name"`
-	Description *string   `json:"description"`
-	Tags        *[]string `json:"tags"`
-}
-
 func (h Handler) EditProject(c *gin.Context) {
-	var req UpdateProjectRequest
 	q := models.New(h.db)
 	id, ok := c.Params.Get("id")
 	if !ok {
 		api.Error(c, http.StatusBadRequest, "please enter a project id", nil)
-		return
-	}
-	if err := c.ShouldBindJSON(&req); err != nil {
-		errs := utils.FormatValidationErrors(err)
-		api.Error(c, http.StatusBadRequest, "invalid request body", errs)
 		return
 	}
 	proj, err := q.QueryFeaturedProject(c, id)
@@ -173,76 +158,94 @@ func (h Handler) EditProject(c *gin.Context) {
 		return
 	}
 
-	liveUrl := req.LiveURL
-	if liveUrl == nil {
-		if proj.Liveurl.Valid {
-			liveUrl = &proj.Liveurl.String
-		} else {
-			s := ""
-			liveUrl = &s
-		}
+	name := strings.TrimSpace(c.PostForm("name"))
+	if name == "" {
+		name = proj.Name
 	}
-	githubUrl := req.GithubURL
-	if githubUrl == nil {
-		if proj.Githuburl.Valid {
-			githubUrl = &proj.Githuburl.String
-		} else {
-			s := ""
-			githubUrl = &s
-		}
+	description := strings.TrimSpace(c.PostForm("description"))
+	if description == "" {
+		description = proj.Description
 	}
-	thumbnail := req.Thumbnail
-	if thumbnail == nil {
-		thumbnail = &proj.Thumbnail
+	liveUrl := c.PostForm("liveUrl")
+	if liveUrl == "" {
+		liveUrl = proj.Liveurl.String
 	}
-	name := req.Name
-	if name == nil {
-		name = &proj.Name
+	githubUrl := c.PostForm("githubUrl")
+	if githubUrl == "" {
+		githubUrl = proj.Githuburl.String
 	}
-	description := req.Description
-	if description == nil {
-		description = &proj.Description
-	}
-	tags := req.Tags
-	if tags == nil {
-		tags = &proj.Tags
+	tags := c.PostFormArray("tags")
+	if len(tags) == 0 {
+		tags = proj.Tags
 	}
 
-	full := AddProjectRequest{
-		LiveURL:     *liveUrl,
-		GithubURL:   *githubUrl,
-		Thumbnail:   *thumbnail,
-		Name:        *name,
-		Description: *description,
-		Tags:        *tags,
-	}
 	validate := validator.New()
-	if err := validate.Struct(full); err != nil {
-		errs := utils.FormatValidationErrors(err)
-		api.Error(c, http.StatusBadRequest, "invalid fields", errs)
+	if err := validate.Var(name, "required,min=2,max=100"); err != nil {
+		api.Error(c, http.StatusBadRequest, "name must be between 2 and 100 characters", nil)
 		return
+	}
+	if err := validate.Var(description, "required,min=10"); err != nil {
+		api.Error(c, http.StatusBadRequest, "description must be at least 10 characters", nil)
+		return
+	}
+	if liveUrl != "" {
+		if err := validate.Var(liveUrl, "url"); err != nil {
+			api.Error(c, http.StatusBadRequest, "liveUrl must be a valid URL", nil)
+			return
+		}
+	}
+	if githubUrl != "" {
+		if err := validate.Var(githubUrl, "url"); err != nil {
+			api.Error(c, http.StatusBadRequest, "githubUrl must be a valid URL", nil)
+			return
+		}
+	}
+
+	thumbnail := proj.Thumbnail
+	var newPath string
+	file, err := c.FormFile("thumbnail")
+	if err == nil {
+		if err := os.MkdirAll("uploads", 0o755); err != nil {
+			slog.Error("error creating uploads directory", "error", err)
+			api.Error(c, http.StatusInternalServerError, "something went wrong on our end", nil)
+			return
+		}
+		filename := uuid.NewString() + filepath.Ext(file.Filename)
+		newPath = filepath.Join("uploads", filename)
+		if err := c.SaveUploadedFile(file, newPath); err != nil {
+			slog.Error("error saving thumbnail", "error", err)
+			api.Error(c, http.StatusInternalServerError, "error while uploading thumbnail", nil)
+			return
+		}
+		thumbnail = "/uploads/" + filename
 	}
 
 	params := models.UpdateFeaturedProjectParams{
 		Liveurl: sql.NullString{
-			String: full.LiveURL,
-			Valid:  full.LiveURL != "",
+			String: liveUrl,
+			Valid:  liveUrl != "",
 		},
 		Githuburl: sql.NullString{
-			String: full.GithubURL,
-			Valid:  full.GithubURL != "",
+			String: githubUrl,
+			Valid:  githubUrl != "",
 		},
-		Thumbnail:   full.Thumbnail,
-		Name:        full.Name,
-		Description: full.Description,
-		Tags:        full.Tags,
+		Thumbnail:   thumbnail,
+		Name:        name,
+		Description: description,
+		Tags:        tags,
 		ID:          id,
 	}
 	updated, err := q.UpdateFeaturedProject(c, params)
 	if err != nil {
+		if newPath != "" {
+			os.Remove(newPath)
+		}
 		slog.Error("error editing featured project", "error", err)
 		api.Error(c, http.StatusInternalServerError, "error while editing featured project", nil)
 		return
+	}
+	if newPath != "" {
+		os.Remove(filepath.Join("uploads", filepath.Base(proj.Thumbnail)))
 	}
 	api.Success(c, http.StatusOK, updated)
 }
