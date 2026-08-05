@@ -1,0 +1,10 @@
+-- name: AddProject :one
+INSERT INTO projects (
+    project_name,
+    project_year,
+    project_date,
+    project_link,
+    project_link_text
+) VALUES (
+    $1, $2, $3, $4, $5
+) RETURNING *;

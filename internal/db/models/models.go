@@ -37,6 +37,15 @@ type FeaturedProject struct {
 	Tags        []string
 }
 
+type Project struct {
+	ID              uuid.UUID
+	ProjectName     string
+	ProjectYear     int32
+	ProjectDate     time.Time
+	ProjectLink     string
+	ProjectLinkText sql.NullString
+}
+
 type WorkExperience struct {
 	ID             string
 	Date           time.Time

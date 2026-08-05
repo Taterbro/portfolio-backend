@@ -7,6 +7,7 @@ import (
 	"github.com/Taterbro/portfolio-backend/internal/router/auth"
 	"github.com/Taterbro/portfolio-backend/internal/router/experience"
 	"github.com/Taterbro/portfolio-backend/internal/router/featured"
+	"github.com/Taterbro/portfolio-backend/internal/router/projects"
 	"github.com/gin-gonic/gin"
 )
 
@@ -18,7 +19,7 @@ func NewRouter(cfg *config.Config, db *sql.DB) *gin.Engine {
 	api.Static("/uploads", "./uploads")
 	auth.RegisterRoutes(api.Group("/auth"), cfg, db)
 	experience.RegisterRoutes(api.Group("/experience"), cfg, db)
-	// the "/projects" route will go here. On this line.
+	projects.RegisterRoutes(api.Group("/projects/all"), cfg, db)
 	featured.RegisterRoutes(api.Group("/projects/featured"), cfg, db)
 
 	return r
