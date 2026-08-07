@@ -3,13 +3,11 @@ package auth
 import (
 	"database/sql"
 	"encoding/json"
-	"errors"
 	"log/slog"
 	"net/http"
 
 	"github.com/Taterbro/portfolio-backend/internal/api"
 	"github.com/Taterbro/portfolio-backend/internal/config"
-	"github.com/Taterbro/portfolio-backend/internal/db/models"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"golang.org/x/oauth2"
@@ -78,20 +76,11 @@ func (h Handler) GoogleCallback(c *gin.Context) {
 		return
 	}
 
-	q := models.New(h.db)
-	_, err = q.QueryUser(c, userInfo.Email)
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			slog.Info("error trying to find user", "user", userInfo.Email)
-			api.Error(c, http.StatusNotFound, "unauthorized", nil)
-			return
-		} else {
-			slog.Info("db query error", "err", err)
-			api.Error(c, http.StatusInternalServerError, "something went wrong", nil)
-			return
-		}
-
+	if userInfo.Email != h.cfg.MyEmail {
+		api.Error(c, http.StatusNotFound, "unauthorized", nil)
+		return
 	}
+
 	accessToken, err := GenerateJWTToken()
 	if err != nil {
 		slog.Error("error generating token", "error", err)

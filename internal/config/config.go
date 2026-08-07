@@ -14,6 +14,7 @@ type Config struct {
 	GoogleKey     string
 	GoogleSecret  string
 	SessionSecret string
+	MyEmail       string
 }
 
 func Load() (*Config, error) {
@@ -28,6 +29,7 @@ func Load() (*Config, error) {
 		GoogleKey:     os.Getenv("GOOGLE_CLIENT_ID"),
 		GoogleSecret:  os.Getenv("GOOGLE_CLIENT_SECRET"),
 		SessionSecret: os.Getenv("SESSION_SECRET"),
+		MyEmail:       os.Getenv("MY_EMAIL"),
 	}
 	if cfg.Env == "" {
 		return nil, errors.New("environment variable missing: APP_ENV")
@@ -43,6 +45,9 @@ func Load() (*Config, error) {
 	}
 	if cfg.SessionSecret == "" {
 		return nil, errors.New("environment variable missing: SESSION_SECRET")
+	}
+	if cfg.MyEmail == "" {
+		return nil, errors.New("environment variable missing: MY_EMAIL")
 	}
 	slog.Info("all environment variables loaded successfully")
 	return cfg, nil
