@@ -18,11 +18,11 @@ type Config struct {
 }
 
 func Load() (*Config, error) {
-	err := godotenv.Load()
-	if err != nil {
-		slog.Error("Failed to load .env", "error", err)
-		return nil, err
-	}
+	_ = godotenv.Load()
+	// if err != nil {
+	// 	slog.Error("Failed to load .env", "error", err)
+	// 	return nil, err
+	// }
 	cfg := &Config{
 		Env:           os.Getenv("APP_ENV"),
 		DatabaseUrl:   os.Getenv("DATABASE_URL"),
