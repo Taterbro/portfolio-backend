@@ -16,7 +16,7 @@ func RegisterRoutes(r *gin.RouterGroup, cfg *config.Config, db *sql.DB) {
 	conf = &oauth2.Config{
 		ClientID:     h.cfg.GoogleKey,
 		ClientSecret: h.cfg.GoogleSecret,
-		RedirectURL:  "http://localhost:8080/api/auth/google/callback", // must match what you registered in Google Cloud Console
+		RedirectURL:  h.cfg.GoogleRedirectUrl, // must match what you registered in Google Cloud Console
 		Scopes: []string{
 			"https://www.googleapis.com/auth/userinfo.email",
 			"https://www.googleapis.com/auth/userinfo.profile",

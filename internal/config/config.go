@@ -9,12 +9,13 @@ import (
 )
 
 type Config struct {
-	Env           string
-	DatabaseUrl   string
-	GoogleKey     string
-	GoogleSecret  string
-	SessionSecret string
-	MyEmail       string
+	Env               string
+	DatabaseUrl       string
+	GoogleKey         string
+	GoogleSecret      string
+	SessionSecret     string
+	MyEmail           string
+	GoogleRedirectUrl string
 }
 
 func Load() (*Config, error) {
@@ -24,12 +25,13 @@ func Load() (*Config, error) {
 	// 	return nil, err
 	// }
 	cfg := &Config{
-		Env:           os.Getenv("APP_ENV"),
-		DatabaseUrl:   os.Getenv("DATABASE_URL"),
-		GoogleKey:     os.Getenv("GOOGLE_CLIENT_ID"),
-		GoogleSecret:  os.Getenv("GOOGLE_CLIENT_SECRET"),
-		SessionSecret: os.Getenv("SESSION_SECRET"),
-		MyEmail:       os.Getenv("MY_EMAIL"),
+		Env:               os.Getenv("APP_ENV"),
+		DatabaseUrl:       os.Getenv("DATABASE_URL"),
+		GoogleKey:         os.Getenv("GOOGLE_CLIENT_ID"),
+		GoogleSecret:      os.Getenv("GOOGLE_CLIENT_SECRET"),
+		SessionSecret:     os.Getenv("SESSION_SECRET"),
+		MyEmail:           os.Getenv("MY_EMAIL"),
+		GoogleRedirectUrl: os.Getenv("GOOGLE_REDIRECT_URL"),
 	}
 	if cfg.Env == "" {
 		return nil, errors.New("environment variable missing: APP_ENV")
@@ -48,6 +50,9 @@ func Load() (*Config, error) {
 	}
 	if cfg.MyEmail == "" {
 		return nil, errors.New("environment variable missing: MY_EMAIL")
+	}
+	if cfg.GoogleRedirectUrl == "" {
+		return nil, errors.New("environment variable missing: GOOGLE_REDIRECT_URL")
 	}
 	slog.Info("all environment variables loaded successfully")
 	return cfg, nil
